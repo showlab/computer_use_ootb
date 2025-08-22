@@ -61,6 +61,8 @@ def setup_state(state):
         state["anthropic_api_key"] = os.getenv("ANTHROPIC_API_KEY", "")    
     if "qwen_api_key" not in state:
         state["qwen_api_key"] = os.getenv("QWEN_API_KEY", "")
+    if "openrouter_api_key" not in state:
+        state["openrouter_api_key"] = os.getenv("OPENROUTER_API_KEY", "")
     if "ui_tars_url" not in state:
         state["ui_tars_url"] = ""
 
@@ -72,6 +74,8 @@ def setup_state(state):
             state["planner_api_key"] = state["anthropic_api_key"]
         elif state["planner_provider"] == "qwen":
             state["planner_api_key"] = state["qwen_api_key"]
+        elif state["planner_provider"] == "openrouter":
+            state["planner_api_key"] = state["openrouter_api_key"]
         else:
             state["planner_api_key"] = ""
 
@@ -278,7 +282,7 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
                     label="API Provider",
                     choices=[option.value for option in APIProvider],
                     value="openai",
-                    interactive=False,
+                    interactive=True,
                 )
             with gr.Column():
                 planner_api_key = gr.Textbox(
@@ -393,9 +397,9 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
         logger.info(f"Model updated to: {state['planner_model']}")
         
         if model_selection == "qwen2-vl-max":
-            provider_choices = ["qwen"]
+            provider_choices = ["qwen", "openrouter"]
             provider_value = "qwen"
-            provider_interactive = False
+            provider_interactive = True
             api_key_interactive = True
             api_key_placeholder = "qwen API key"
             actor_model_choices = ["ShowUI", "UI-TARS"]
@@ -432,10 +436,10 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
                 state["api_key"] = ""
 
         elif model_selection == "gpt-4o" or model_selection == "gpt-4o-mini":
-            # Set provider to "openai", make it unchangeable
-            provider_choices = ["openai"]
+            # Allow OpenAI or OpenRouter as provider
+            provider_choices = ["openai", "openrouter"]
             provider_value = "openai"
-            provider_interactive = False
+            provider_interactive = True
             api_key_interactive = True
             api_key_type = "password"  # Display API key in password form
 
@@ -470,6 +474,8 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
             state["api_key"] = state.get("anthropic_api_key", "")
         elif provider_value == "qwen":
             state["api_key"] = state.get("qwen_api_key", "")
+        elif provider_value == "openrouter":
+            state["api_key"] = state.get("openrouter_api_key", "")
         elif provider_value == "local":
             state["api_key"] = ""
         # SSH的情况已经在上面处理过了，这里不需要重复处理
@@ -502,19 +508,44 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
         logger.info(f"Actor model updated to: {state['actor_model']}")
 
     def update_api_key_placeholder(provider_value, model_selection):
+        # Persist provider selection into state for use in sampling loop
+        state.value["planner_provider"] = provider_value
+        # Choose placeholder and value based on provider/model
         if model_selection == "claude-3-5-sonnet-20241022":
             if provider_value == "anthropic":
-                return gr.update(placeholder="anthropic API key")
+                placeholder = "anthropic API key"
+                value = state.value.get("anthropic_api_key", "")
             elif provider_value == "bedrock":
-                return gr.update(placeholder="bedrock API key")
+                placeholder = "bedrock API key"
+                value = ""  # credentials via environment
             elif provider_value == "vertex":
-                return gr.update(placeholder="vertex API key")
+                placeholder = "vertex API key"
+                value = ""  # credentials via environment
             else:
-                return gr.update(placeholder="")
-        elif model_selection == "gpt-4o + ShowUI":
-            return gr.update(placeholder="openai API key")
+                placeholder = ""
+                value = ""
         else:
-            return gr.update(placeholder="")
+            if provider_value == "openai":
+                placeholder = "openai API key"
+                value = state.value.get("openai_api_key", "")
+            elif provider_value == "openrouter":
+                placeholder = "openrouter API key"
+                value = state.value.get("openrouter_api_key", "")
+            elif provider_value == "qwen":
+                placeholder = "qwen API key"
+                value = state.value.get("qwen_api_key", "")
+            elif provider_value == "ssh":
+                placeholder = "ssh host and port (e.g. localhost:8000)"
+                value = state.value.get("planner_api_key", "")
+            elif provider_value == "local":
+                placeholder = "not required"
+                value = ""
+            else:
+                placeholder = ""
+                value = ""
+        # Update state mirrored key used by loop
+        state.value["planner_api_key"] = value
+        return gr.update(placeholder=placeholder, value=value, type="password", interactive=True)
 
     def update_system_prompt_suffix(system_prompt_suffix, state):
         state["custom_system_prompt"] = system_prompt_suffix

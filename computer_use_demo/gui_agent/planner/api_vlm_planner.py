@@ -11,7 +11,7 @@ from anthropic.types import TextBlock, ToolResultBlockParam
 from anthropic.types.beta import BetaMessage, BetaTextBlock, BetaToolUseBlock, BetaMessageParam
 
 from computer_use_demo.tools.screen_capture import get_screenshot
-from computer_use_demo.gui_agent.llm_utils.oai import run_oai_interleaved, run_ssh_llm_interleaved
+from computer_use_demo.gui_agent.llm_utils.oai import run_oai_interleaved, run_ssh_llm_interleaved, run_openrouter_interleaved
 from computer_use_demo.gui_agent.llm_utils.qwen import run_qwen
 from computer_use_demo.gui_agent.llm_utils.llm_utils import extract_data, encode_image
 from computer_use_demo.tools.colorful_text import colorful_text_showui, colorful_text_vlm
@@ -43,9 +43,10 @@ class APIVLMPlanner:
             self.model = "Qwen2-VL-7B-Instruct"
         elif model == "qwen2.5-vl-7b (ssh)":
             self.model = "Qwen2.5-VL-7B-Instruct"
+        elif model == "openrouter/auto":
+            self.model = "openrouter/auto"
         else:
             raise ValueError(f"Model {model} not supported")
-        
         self.provider = provider
         self.system_prompt_suffix = system_prompt_suffix
         self.api_key = api_key
@@ -92,7 +93,23 @@ class APIVLMPlanner:
         
         print(f"Sending messages to VLMPlanner: {planner_messages}")
 
-        if self.model == "gpt-4o-2024-11-20":
+        # If provider is explicitly OpenRouter, route via OpenRouter regardless of model string
+        provider_str = self.provider.value if hasattr(self.provider, "value") else str(self.provider)
+        if provider_str == "openrouter":
+            # Use a generic auto model on OpenRouter unless a specific compatible ID is set elsewhere
+            or_model = "openrouter/auto"
+            vlm_response, token_usage = run_openrouter_interleaved(
+                messages=planner_messages,
+                system=self.system_prompt,
+                llm=or_model,
+                api_key=self.api_key,
+                max_tokens=self.max_tokens,
+                temperature=0,
+            )
+            print(f"openrouter token usage: {token_usage}")
+            self.total_token_usage += token_usage
+            self.total_cost += (token_usage * 0.15 / 1000000)  # Placeholder cost
+        elif self.model == "gpt-4o-2024-11-20":
             vlm_response, token_usage = run_oai_interleaved(
                 messages=planner_messages,
                 system=self.system_prompt,
@@ -117,6 +134,18 @@ class APIVLMPlanner:
             print(f"qwen token usage: {token_usage}")
             self.total_token_usage += token_usage
             self.total_cost += (token_usage * 0.02 / 7.25 / 1000)  # 1USD=7.25CNY, https://help.aliyun.com/zh/dashscope/developer-reference/tongyi-qianwen-vl-plus-api
+        elif self.model == "openrouter/auto":
+            vlm_response, token_usage = run_openrouter_interleaved(
+                messages=planner_messages,
+                system=self.system_prompt,
+                llm=self.model,
+                api_key=self.api_key,
+                max_tokens=self.max_tokens,
+                temperature=0,
+            )
+            print(f"openrouter token usage: {token_usage}")
+            self.total_token_usage += token_usage
+            self.total_cost += (token_usage * 0.15 / 1000000)  # Placeholder cost
         elif "Qwen" in self.model:
             # 从api_key中解析host和port
             try:
