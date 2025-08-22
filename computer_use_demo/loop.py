@@ -24,6 +24,7 @@ class APIProvider(StrEnum):
     OPENAI = "openai"
     QWEN = "qwen"
     SSH = "ssh"
+    OPENROUTER = "openrouter"
 
 
 PROVIDER_TO_DEFAULT_MODEL_NAME: dict[APIProvider, str] = {
@@ -33,6 +34,7 @@ PROVIDER_TO_DEFAULT_MODEL_NAME: dict[APIProvider, str] = {
     APIProvider.OPENAI: "gpt-4o",
     APIProvider.QWEN: "qwen2vl",
     APIProvider.SSH: "qwen2-vl-2b",
+    APIProvider.OPENROUTER: "openrouter/auto",
 }
 
 PLANNER_MODEL_CHOICES_MAPPING = {
@@ -106,7 +108,7 @@ def sampling_loop_sync(
 
         loop_mode = "unified"
 
-    elif planner_model in ["gpt-4o", "gpt-4o-mini", "qwen2-vl-max"]:
+    elif planner_model in ["gpt-4o", "gpt-4o-mini", "qwen2-vl-max", "openrouter/auto"]:
         
         from computer_use_demo.gui_agent.planner.api_vlm_planner import APIVLMPlanner
 
@@ -134,7 +136,6 @@ def sampling_loop_sync(
             model=planner_model,
             provider=planner_provider,
             system_prompt_suffix=system_prompt_suffix,
-            api_key=api_key,
             api_response_callback=api_response_callback,
             selected_screen=selected_screen,
             output_callback=output_callback,

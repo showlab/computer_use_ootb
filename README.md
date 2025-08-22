@@ -16,13 +16,21 @@
 </h5>
 
 ## <img src="./assets/ootb_icon.png" alt="Star" style="height:25px; vertical-align:middle; filter: invert(1) brightness(2);">  Overview
-**Computer Use <span style="color:rgb(106, 158, 210)">O</span><span style="color:rgb(111, 163, 82)">O</span><span style="color:rgb(209, 100, 94)">T</span><span style="color:rgb(238, 171, 106)">B</span>**<img src="./assets/ootb_icon.png" alt="Star" style="height:20px; vertical-align:middle; filter: invert(1) brightness(2);"> is an out-of-the-box (OOTB) solution for Desktop GUI Agent, including API-based (**Claude 3.5 Computer Use**) and locally-running models (**<span style="color:rgb(106, 158, 210)">S</span><span style="color:rgb(111, 163, 82)">h</span><span style="color:rgb(209, 100, 94)">o</span><span style="color:rgb(238, 171, 106)">w</span>UI**, **UI-TARS**). 
+**Computer Use <span style="color:rgb(106, 158, 210)">O</span><span style="color:rgb(111, 163, 82)">O</span><span style="color:rgb(209, 100, 94)">T</span><span style="color:rgb(238, 171, 106)">B</span>**<img src="./assets/ootb_icon.png" alt="Star" style="height:20px; vertical-align:middle; filter: invert(1) brightness(2);"> is an out-of-the-box (OOTB) solution for Desktop GUI Agent, including API-based (**Claude 3.5 Computer Use**, **OpenRouter**) and locally-running models (**<span style="color:rgb(106, 158, 210)">S</span><span style="color:rgb(111, 163, 82)">h</span><span style="color:rgb(209, 100, 94)">o</span><span style="color:rgb(238, 171, 106)">w</span>UI**, **UI-TARS**). 
 
 **No Docker** is required, and it supports both **Windows** and **macOS**. OOTB provides a user-friendly interface based on Gradio.🎨
+
+### ⚡ **Key Optimizations & Features**
+- 🔄 **Smart Model Routing**: Automatically select optimal models via OpenRouter
+- 💰 **Cost Optimization**: Reduced token costs with intelligent model selection 
+- 🚀 **Enhanced Performance**: Improved inference speed with 4-bit quantization
+- 📊 **Multi-Provider Support**: Seamless switching between OpenAI, Anthropic, Qwen, and OpenRouter
+- 🛠️ **Flexible Architecture**: Unified & modular planner-actor configurations
 
 Visit our study on GUI Agent of Claude 3.5 Computer Use [[project page]](https://computer-use-ootb.github.io). 🌐
 
 ## Update
+- **[2025/01/22]** 🚀 **OpenRouter Integration** & **Performance Optimizations** are now live! Access 100+ AI models through a single API with [**OpenRouter**](https://openrouter.ai) - including GPT-4o, Claude, Qwen-VL, and more. Enjoy **cost-efficient routing**, **automatic failover**, and **competitive pricing** 💰!
 - **[2025/02/08]** We've added the support for [**UI-TARS**](https://github.com/bytedance/UI-TARS). Follow [Cloud Deployment](https://github.com/bytedance/UI-TARS?tab=readme-ov-file#cloud-deployment) or [VLLM deployment](https://github.com/bytedance/UI-TARS?tab=readme-ov-file#local-deployment-vllm) to implement UI-TARS and run it locally in OOTB.
 - **Major Update! [2024/12/04]** **Local Run🔥** is now live! Say hello to [**<span style="color:rgb(106, 158, 210)">S</span><span style="color:rgb(111, 163, 82)">h</span><span style="color:rgb(209, 100, 94)">o</span><span style="color:rgb(238, 171, 106)">w</span>UI**](https://github.com/showlab/ShowUI), an open-source 2B vision-language-action (VLA) model for GUI Agent. Now compatible with `"gpt-4o + ShowUI" (~200x cheaper)`*  & `"Qwen2-VL + ShowUI" (~30x cheaper)`* for only few cents for each task💰! <span style="color: grey; font-size: small;">*compared to Claude Computer Use</span>.
 - **[2024/11/20]** We've added some examples to help you get hands-on experience with Claude 3.5 Computer Use.
@@ -87,7 +95,36 @@ pip install -r requirements.txt
 
 2. Test your UI-TARS sever with the script `.\install_tools\test_ui-tars_server.py`.
 
-### 2.4 (Optional) If you want to deploy Qwen model as planner on ssh server
+### 2.4 (Optional) Get Prepared for **OpenRouter** Integration 🌐
+
+[OpenRouter](https://openrouter.ai) provides unified access to 100+ AI models through a single API, offering cost-efficient routing and competitive pricing.
+
+**Benefits:**
+- 🔄 **Automatic failover** between models
+- 💰 **Cost optimization** with smart routing  
+- 🚀 **100+ models** including GPT-4o, Claude, Gemini, and more
+- 📊 **Transparent pricing** and usage analytics
+
+**Setup:**
+1. Sign up at [OpenRouter](https://openrouter.ai/)
+2. Get your API key from the [Keys page](https://openrouter.ai/keys)
+3. Set your environment variable:
+   ```bash
+   # Windows PowerShell
+   $env:OPENROUTER_API_KEY="sk-or-xxxxx"
+   
+   # macOS/Linux
+   export OPENROUTER_API_KEY="sk-or-xxxxx"
+   ```
+
+**Popular Models Available:**
+- `openrouter/auto` - Automatically route to the best available model
+- GPT-4o, GPT-4o-mini
+- Claude 3.5 Sonnet, Claude 3 Haiku
+- Gemini Pro, PaLM 2
+- And many more...
+
+### 2.5 (Optional) If you want to deploy Qwen model as planner on ssh server
 1. git clone this project on your ssh server
 
 2. python computer_use_demo/remote_inference.py
@@ -104,13 +141,14 @@ If you successfully start the interface, you will see two URLs in the terminal:
 ```
 
 
-> <u>For convenience</u>, we recommend running one or more of the following command to set API keys to the environment variables before starting the interface. Then you don’t need to manually pass the keys each run. On Windows Powershell (via the `set` command if on cmd): 
+> <u>For convenience</u>, we recommend running one or more of the following command to set API keys to the environment variables before starting the interface. Then you don't need to manually pass the keys each run. On Windows Powershell (via the `set` command if on cmd): 
 > ```bash
 > $env:ANTHROPIC_API_KEY="sk-xxxxx" (Replace with your own key)
 > $env:QWEN_API_KEY="sk-xxxxx"
 > $env:OPENAI_API_KEY="sk-xxxxx"
+> $env:OPENROUTER_API_KEY="sk-xxxxx" # For OpenRouter integration
 > ```
-> On macOS/Linux, replace `$env:ANTHROPIC_API_KEY` with `export ANTHROPIC_API_KEY` in the above command. 
+> On macOS/Linux, replace `$env:ANTHROPIC_API_KEY` with `export ANTHROPIC_API_KEY` in the above command.
 
 
 ### 4. Control Your Computer with Any Device can Access the Internet
@@ -173,6 +211,7 @@ Now, OOTB supports customizing the GUI Agent via the following models:
         <ul>
           <li><a href="">GPT-4o</a></li>
           <li><a href="">Qwen2-VL-Max</a></li>
+          <li><a href="https://openrouter.ai">OpenRouter (100+ models)</a></li>
           <li><a href="">Qwen2-VL-2B(ssh)</a></li>
           <li><a href="">Qwen2-VL-7B(ssh)</a></li>
           <li><a href="">Qwen2.5-VL-7B(ssh)</a></li>

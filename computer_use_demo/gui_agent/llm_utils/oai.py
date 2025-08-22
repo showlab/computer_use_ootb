@@ -1,3 +1,71 @@
+def run_openrouter_interleaved(messages: list, system: str, llm: str, api_key: str, max_tokens=256, temperature=0):
+
+    api_key = api_key or os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
+        raise ValueError("OPENROUTER_API_KEY is not set")
+
+    headers = {"Content-Type": "application/json",
+               "Authorization": f"Bearer {api_key}"}
+
+    final_messages = [{"role": "system", "content": system}]
+
+    if type(messages) == list:
+        for item in messages:
+            print(f"item: {item}")
+            contents = []
+            if isinstance(item, dict):
+                for cnt in item["content"]:
+                    if isinstance(cnt, str):
+                        if is_image_path(cnt):
+                            base64_image = encode_image(cnt)
+                            content = {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}}
+                        else:
+                            content = {"type": "text", "text": cnt}
+
+                    contents.append(content)
+                message = {"role": item["role"], "content": contents}
+
+            elif isinstance(item, str):
+                if is_image_path(item):
+                    base64_image = encode_image(item)
+                    contents.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}})
+                    message = {"role": "user", "content": contents}
+                else:
+                    contents.append({"type": "text", "text": item})
+                    message = {"role": "user", "content": contents}
+
+            else:  # str
+                contents.append({"type": "text", "text": item})
+                message = {"role": "user", "content": contents}
+
+            final_messages.append(message)
+
+
+    elif isinstance(messages, str):
+        final_messages.append({"role": "user", "content": messages})
+
+    print("[openrouter] sending messages:", [f"{k}: {v}, {k}" for k, v in final_messages])
+
+    payload = {
+        "model": llm,
+        "messages": final_messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+    }
+
+    response = requests.post(
+        "https://openrouter.ai/api/v1/chat/completions", headers=headers, json=payload
+    )
+
+    try:
+        text = response.json()['choices'][0]['message']['content']
+        token_usage = int(response.json()['usage']['total_tokens'])
+        return text, token_usage
+
+    except Exception as e:
+        print(f"Error in interleaved openAI: {e}. This may due to your invalid OPENROUTER_API_KEY. Please check the response: {response.json()} ")
+        return response.json()
+
 import os
 import logging
 import base64
@@ -214,17 +282,16 @@ if __name__ == "__main__":
     #     temperature=0)
     
     # print(text, token_usage)
-    text, token_usage = run_ssh_llm_interleaved(
-        messages= [{"content": [
-                        "What is in the screenshot?",   
-                        "tmp/outputs/screenshot_5a26d36c59e84272ab58c1b34493d40d.png"],
-                    "role": "user"
-                    }],
-        llm="Qwen2.5-VL-7B-Instruct",
-        ssh_host="10.245.92.68",
-        ssh_port=9192,
+    text, token_usage = run_openrouter_interleaved(
+        messages=[{"content": [
+            "What is in the screenshot?",
+            "tmp/outputs/screenshot_5a26d36c59e84272ab58c1b34493d40d.png"],
+            "role": "user"
+        }],
+        llm="openrouter/auto",
+        system="You are a helpful assistant",
+        api_key=api_key,
         max_tokens=256,
-        temperature=0.7
-    )
+        temperature=0)
+
     print(text, token_usage)
-    # There is an introduction describing the Calyx... 36986
