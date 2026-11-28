@@ -250,20 +250,31 @@ class ShowUIExecutor:
             bbox = (screen['x'], screen['y'], screen['x'] + screen['width'], screen['y'] + screen['height'])
 
         else:  # Linux or other OS
-            cmd = "xrandr | grep ' primary' | awk '{print $4}'"
+            import re
+
             try:
-                output = subprocess.check_output(cmd, shell=True).decode()
-                resolution = output.strip()
-                # Parse the resolution format like "1920x1080+1920+0"
-                # The format is "WIDTHxHEIGHT+X+Y"
-                parts = resolution.split('+')[0]  # Get just the "1920x1080" part
-                width, height = map(int, parts.split('x'))
-                # Get the X, Y offset if needed
-                x_offset = int(resolution.split('+')[1]) if len(resolution.split('+')) > 1 else 0
-                y_offset = int(resolution.split('+')[2]) if len(resolution.split('+')) > 2 else 0
-                bbox = (x_offset, y_offset, x_offset + width, y_offset + height)
-            except subprocess.CalledProcessError:
-                raise RuntimeError("Failed to get screen resolution on Linux.")
+                output = subprocess.check_output(["xrandr", "--query"], text=True)
+            except (OSError, subprocess.CalledProcessError) as exc:
+                raise RuntimeError("Failed to get screen resolution on Linux.") from exc
+
+            geometry = re.compile(
+                r"^\S+\s+connected\s+(?:(primary)\s+)?"
+                r"(\d+)x(\d+)([+-]\d+)([+-]\d+)\b"
+            )
+            bbox = None
+            for line in output.splitlines():
+                match = geometry.match(line)
+                if match is None:
+                    continue
+                primary, width, height, x_offset, y_offset = match.groups()
+                width, height, x_offset, y_offset = map(int, (width, height, x_offset, y_offset))
+                if bbox is None or primary:
+                    bbox = (x_offset, y_offset, x_offset + width, y_offset + height)
+                if primary:
+                    break
+
+            if bbox is None:
+                raise RuntimeError("No active display found in xrandr output.")
         
         return bbox
 
